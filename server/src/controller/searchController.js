@@ -1,0 +1,31 @@
+import searchAdapter from "../sources/searchAdapter.js";
+
+
+const searchMedia = async (req, res) => {
+  try{
+    const {title, source} = req.query;
+    if (!title){
+      return res.status(400).json({
+        message: "You must input a title"
+      })
+    }
+    if(!source){
+      return res.status(400).json({
+        message : "You must selct a source for the search to start"
+      })
+    }
+    const searchResult = await searchAdapter(source, title)
+    return res.status(200).json({
+      message: "Resuslts are here",
+      search : searchResult.data
+    })
+  }catch(err){
+    return res.status(500).json({
+      error: `Internal server ${err}`
+    })
+  }
+}
+
+export {
+  searchMedia
+}
