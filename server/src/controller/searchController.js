@@ -1,4 +1,4 @@
-import searchAdapter from "../sources/searchAdapter.js";
+import sourceRegistry from "../sources/sourceRegistry.js";
 
 
 const searchMedia = async (req, res) => {
@@ -14,7 +14,7 @@ const searchMedia = async (req, res) => {
         message : "You must selct a source for the search to start"
       })
     }
-    const searchResult = await searchAdapter(source, title)
+    const searchResult = await sourceRegistry(source, title)
     return res.status(200).json({
       message: "Resuslts are here",
       search : searchResult.data
