@@ -1,7 +1,8 @@
-import sourceRegistry from "../sources/sourceRegistry.js";
+import {sourceRegistry} from "../sources/sourceRegistry.js";
+import { customError } from "../utils/customError.js";
 
 
-const searchMedia = async (req, res) => {
+const searchMedia = async (req, res, next) => {
   try{
     const {title, source} = req.query;
     if (!title){
@@ -20,11 +21,10 @@ const searchMedia = async (req, res) => {
       search : searchResult.data
     })
   }catch(err){
-    return res.status(500).json({
-      error: `Internal server ${err}`
-    })
-  }
+      return next(err)
+    }
 }
+
 
 export {
   searchMedia
