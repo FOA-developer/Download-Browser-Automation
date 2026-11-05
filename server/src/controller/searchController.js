@@ -1,5 +1,5 @@
 import {sourceRegistry} from "../sources/sourceRegistry.js";
-
+import { store } from "../data.js"
 
 const searchMedia = async (req, res, next) => {
   try{
@@ -15,9 +15,14 @@ const searchMedia = async (req, res, next) => {
       })
     }
     const searchResult = await sourceRegistry(source, title)
+    
+    // creates an uuid fir the result and stores it in the map
+    const resultId = crypto.randomUUID();
+    store.get(results).set(resultId, searchResult)
     return res.status(200).json({
       message: "Resuslts are here",
-      search : searchResult
+      search : searchResult,
+      id : resultId
     })
   }catch(err){
       return next(err)
