@@ -1,18 +1,20 @@
 import cors from "cors";
 import express from "express";
-import customError from "./src/utils/customError";
-import globalErrorHandler from '../server/src/controller/errorController';
+import CustomError from "./src/utils/customError.js";
+import searchRouter from "./src/routes/search.route.js";
+import globalErrorHandler from '../server/src/controller/errorController.js';
 
 const app = express();
 
 app.use(cors())
 app.get("/ping", (req, res) => res.json({ ok: true }));
+app.use("/api", searchRouter)   
 
-app.all('*', (req, res, next) => {
-  const err = new customError(`Cant find ${req.path} on the servver`,  404)
+app.all('/{*splat}', (req, res, next) => {
+  const err = new CustomError(`Cant find ${req.path} on the server`,  404)
   next(err);
 })
 
-app.use(globalErrorHandler())
+app.use(globalErrorHandler)
 
 export default app;
