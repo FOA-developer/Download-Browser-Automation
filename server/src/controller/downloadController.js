@@ -82,7 +82,7 @@ const downloadMedia = async(req, res) => {
     
    const download = await downloadManager(queuedMovie)
    return res.status(202).json({
-    message : "Download has Started",
+    message : "Download requestd accepeted",
     downloadrresult : download 
    })
   
