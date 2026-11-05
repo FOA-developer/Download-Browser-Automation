@@ -13,6 +13,7 @@ const movieboxAdapter = async (title) => {
     // creating the movie object
     const movie = {};
 
+    movie.source = "moviebox"
     await search.fill(title);
     movie.title = title;
     await page.getByRole('button', { name: 'Search', exact: true }).click();
