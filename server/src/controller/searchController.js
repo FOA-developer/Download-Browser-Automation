@@ -1,5 +1,4 @@
 import {sourceRegistry} from "../sources/sourceRegistry.js";
-import { customError } from "../utils/customError.js";
 
 
 const searchMedia = async (req, res, next) => {
@@ -18,7 +17,7 @@ const searchMedia = async (req, res, next) => {
     const searchResult = await sourceRegistry(source, title)
     return res.status(200).json({
       message: "Resuslts are here",
-      search : searchResult.data
+      search : searchResult
     })
   }catch(err){
       return next(err)
