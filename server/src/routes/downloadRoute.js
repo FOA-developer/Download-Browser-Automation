@@ -1,4 +1,4 @@
-import { downloadMedia } from "../controller/downloadController";
+import { downloadMedia } from "../controller/downloadController.js";
 import { Router } from "express";
 
 const downloadRouter = Router();
