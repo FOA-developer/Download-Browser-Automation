@@ -65,7 +65,7 @@ const movieboxAdapter = async (title) => {
 }
 
 const movieboxDownload = async (task) => {
-  const browser = await chromium.launch({ headless: false });
+  const browser = await chromium.launch();
   const downloadsDir = path.join(os.homedir(), 'Downloads', task.title);
   const randomTwoDigit = Math.floor(Math.random() * 90) + 10;
 
