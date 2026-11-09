@@ -8,7 +8,6 @@ const movieboxAdapter = async (title) => {
   try{
     const page = await browser.newPage();
     await page.goto("https://videodownloader.site", {waitUntil : 'domcontentloaded'});
-    await page.getByText('What\'s newBatch episodes').click();
     await page.getByRole('button').filter({ hasText: /^$/ }).nth(2).click();
     const search = page.getByRole('textbox', { name: 'Search video, movie, TV show' });
     await search.click();
@@ -31,7 +30,7 @@ const movieboxAdapter = async (title) => {
       movie.season = {}
       await page.getByRole('button', { name: 'Season' }).click();
       const seasonDropdown = page.locator('div.animate-dropdown').filter({ has: page.getByRole('button', { name: /^season \d+$/i }) });
-      const seasonAvailable =  await seasonDropdown.getByRole('button').allTextContents();
+      const seasonAvailable =  await seasonDropdown.getByRole('button').allInnerTexts();
       const episode = await page.getByRole('heading', { name: 'Select Episode' }).isVisible();
         if(episode == true){
 
@@ -42,7 +41,7 @@ const movieboxAdapter = async (title) => {
           
             // confirms season selected
             if(active == item ){
-              const episodesAvailable = await page.getByRole('button', { name: /^\d+$/ }).allTextContents();
+              const episodesAvailable = await page.getByRole('button', { name: /^\d+$/ }).allInnerTexts();
 
               // creates the episodes array for that particular season selected 
               movie.season[item] = episodesAvailable;
@@ -51,11 +50,6 @@ const movieboxAdapter = async (title) => {
           }
         }
     }
-
-    //checks for resolutions available for the movie 
-    const resolutions= page.getByRole('button', { name: /^(360|480|720)p mp4/i });
-    const resolutionsAvailable = await resolutions.allTextContents()
-    movie.resolution = resolutionsAvailable;
 
     //checcks for available subtitles
     const subtitles = page.getByRole('button').filter({ hasText: /\d\s*KB$/i });
@@ -71,7 +65,7 @@ const movieboxAdapter = async (title) => {
 }
 
 const movieboxDownload = async (task) => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ headless: false });
   const downloadsDir = path.join(os.homedir(), 'Downloads', task.title);
   const randomTwoDigit = Math.floor(Math.random() * 90) + 10;
 
@@ -81,7 +75,6 @@ const movieboxDownload = async (task) => {
     
     const page = await browser.newPage();
     await page.goto("https://videodownloader.site", {waitUntil : "domcontentloaded"});
-    await page.getByText('What\'s newBatch episodes').click();
     await page.getByRole('button').filter({ hasText: /^$/ }).nth(2).click();
     const search = page.getByRole('textbox', { name: 'Search video, movie, TV show' });
     await search.click();
@@ -95,9 +88,11 @@ const movieboxDownload = async (task) => {
       // automation to downloaod when it is a series  
       await page.getByRole('button', { name: 'Season' }).click()
       await page.getByRole('button', {name: task.season}).click()
-      await page.getByRole('button', {name : task.episode}).click()
+      await page.getByRole('button', {name : task.episode,  exact: true}).click()
+      
+      const resolution = await resolutionselector(page);
       const downloadPromise = page.waitForEvent('download');
-      await page.getByRole('button', {name : task.resolution}).click()
+      await page.getByRole('button', {name : resolution}).click();
       const download = await downloadPromise;
       const filename = download.suggestedFilename();
       const filePath = path.join(downloadsDir, filename)
@@ -123,8 +118,9 @@ const movieboxDownload = async (task) => {
       }
     }else{
       // automationn to download when it's a standalone movie
+      const resolution = await resolutionselector(page);
       const downloadPromise = page.waitForEvent('download');
-      await page.getByRole('button', {name : task.resolution}).click()
+      await page.getByRole('button', {name : resolution}).click();
       const download = await downloadPromise;
       const filename = download.suggestedFilename();
       const filePath = path.join(downloadsDir, filename)
@@ -149,6 +145,27 @@ const movieboxDownload = async (task) => {
   }finally{
     await browser.close()
   }
+}
+
+const resolutionselector = async(page) => {
+  //checks for resolutions available for the episode and selects the higher quality
+
+    const resolutions= page.getByRole('button', { name: /^(360|480|720)p mp4/i });
+    const resolutionsAvailable = await resolutions.allInnerTexts()
+    const firstChoice = resolutionsAvailable.some(f => f.includes('720P'));
+    const secondChoice = resolutionsAvailable.some(f => f.includes('480P'));
+
+      // Step 2: only if confirmed, get the index
+        if (firstChoice) {
+          const index = resolutionsAvailable.findIndex(f => f.includes('720P'));
+          return resolutionsAvailable[index];
+        } else if(secondChoice){
+          const index =  resolutionsAvailable.findIndex(f => f.includes('480P'));
+          return resolutionsAvailable[index];
+        }else{
+          const index = resolutionsAvailable.findIndex(f => f.includes('360P'));
+          return resolutionsAvailable[index];
+        }
 }
 
 
