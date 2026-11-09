@@ -4,7 +4,7 @@ import {downloadManager} from "../services/downloadManager.js"
 const downloadMedia = async(req, res) => {
   try {
     const resultId = req.params.resultId;
-    const{ resolution, season, episodes, subtitle} = req.body
+    const{ season, episodes, subtitle} = req.body
     if(!resultId){
       return res.status(400).json({
         message: "You must search for a result first"
@@ -16,17 +16,6 @@ const downloadMedia = async(req, res) => {
       })
     }
     const movie  = store.get("results").get(resultId);
-
-    if(!resolution){
-      return res.status(400).json({
-        message : "You must select one of the available resolution for download to start"
-      })
-    }
-    if(!movie.resolution.includes(resolution)){
-      return res.status(400).json({
-        message: " You must select a resolution that is available"
-      })
-    }
     
 
     const seasons = movie.season
@@ -77,12 +66,11 @@ const downloadMedia = async(req, res) => {
       season : season,
       episodes : episodes,
       subtitle : subtitle,
-      resolution : resolution
     }
     
    const download = await downloadManager(queuedMovie)
    return res.status(202).json({
-    message : "Download requestd accepeted",
+    message : "Download requested accepeted",
     downloadrresult : download 
    })
   

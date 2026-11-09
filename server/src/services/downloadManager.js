@@ -18,8 +18,7 @@ const downloadManager =  (queuedMovie) => {
       queuedDownload.title = queuedMovie.title;
       queuedDownload.status = "queued";
       queuedDownload.downloadId = crypto.randomUUID()
-      queuedDownload.source = queuedMovie.source
-      queuedDownload.resolution = queuedMovie.resolution;
+      queuedDownload.source = queuedMovie.source;
       if(queuedMovie.subtitle != undefined){
         queuedDownload.subtitle = queuedMovie.subtitle
       }
@@ -30,7 +29,6 @@ const downloadManager =  (queuedMovie) => {
       episodes.forEach((episode) => {
         const episodeTask = {}
         episodeTask.title = queuedMovie.title;
-        episodeTask.resolution = queuedMovie.resolution;
         episodeTask.episode = episode,
         episodeTask.status = "queued";
         episodeTask.downloadId = crypto.randomUUID();
