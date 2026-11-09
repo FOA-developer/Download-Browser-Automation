@@ -18,7 +18,7 @@ const searchMedia = async (req, res, next) => {
     
     // creates an uuid fir the result and stores it in the map
     const resultId = crypto.randomUUID();
-    store.get(results).set(resultId, searchResult)
+    store.get("results").set(resultId, searchResult)
     return res.status(200).json({
       message: "Resuslts are here",
       search : searchResult,
