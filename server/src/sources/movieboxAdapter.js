@@ -1,13 +1,13 @@
 import { chromium } from "playwright";
 import path from 'node:path';
-import os from 'node:os';   
+import os from 'node:os';
 import fs from 'node:fs'
 
 const movieboxAdapter = async (title) => {
   const browser = await chromium.launch();
-  try{
+  try {
     const page = await browser.newPage();
-    await page.goto("https://videodownloader.site", {waitUntil : 'domcontentloaded'});
+    await page.goto("https://videodownloader.site", { waitUntil: 'domcontentloaded' });
     await page.getByRole('button').filter({ hasText: /^$/ }).nth(2).click();
     const search = page.getByRole('textbox', { name: 'Search video, movie, TV show' });
     await search.click();
@@ -24,31 +24,31 @@ const movieboxAdapter = async (title) => {
 
     //checks if seasons exxists and returns the episodes avaailable for theh seasons
     const season = await page.getByRole('button', { name: 'Season' }).isVisible();
-    if(season == true){
+    if (season == true) {
 
       //adding the seaason property aand making it an object  
       movie.season = {}
       await page.getByRole('button', { name: 'Season' }).click();
       const seasonDropdown = page.locator('div.animate-dropdown').filter({ has: page.getByRole('button', { name: /^season \d+$/i }) });
-      const seasonAvailable =  await seasonDropdown.getByRole('button').allInnerTexts();
+      const seasonAvailable = await seasonDropdown.getByRole('button').allInnerTexts();
       const episode = await page.getByRole('heading', { name: 'Select Episode' }).isVisible();
-        if(episode == true){
+      if (episode == true) {
 
-          // loops through the seasons and confirms how many episode is available
-          for(const item of seasonAvailable){
-            await page.getByRole('button', {name: item}).click();
-            const active = await page.getByRole('button', {name: 'Season'}).locator('span').innerText();
-          
-            // confirms season selected
-            if(active == item ){
-              const episodesAvailable = await page.getByRole('button', { name: /^\d+$/ }).allInnerTexts();
+        // loops through the seasons and confirms how many episode is available
+        for (const item of seasonAvailable) {
+          await page.getByRole('button', { name: item }).click();
+          const active = await page.getByRole('button', { name: 'Season' }).locator('span').innerText();
 
-              // creates the episodes array for that particular season selected 
-              movie.season[item] = episodesAvailable;
-            }
-            await page.getByRole('button', { name: 'Season' }).click();
+          // confirms season selected
+          if (active == item) {
+            const episodesAvailable = await page.getByRole('button', { name: /^\d+$/ }).allInnerTexts();
+
+            // creates the episodes array for that particular season selected 
+            movie.season[item] = episodesAvailable;
           }
+          await page.getByRole('button', { name: 'Season' }).click();
         }
+      }
     }
 
     //checcks for available subtitles
@@ -58,10 +58,10 @@ const movieboxAdapter = async (title) => {
 
     return movie;
 
-  }finally{
+  } finally {
     await browser.close()
   }
-  
+
 }
 
 const movieboxDownload = async (task) => {
@@ -69,12 +69,12 @@ const movieboxDownload = async (task) => {
   const downloadsDir = path.join(os.homedir(), 'Downloads', task.title);
   const randomTwoDigit = Math.floor(Math.random() * 90) + 10;
 
-  try{
+  try {
     // musing nodejs inbuilt file systeemt o create the file 
-    fs.mkdirSync(downloadsDir, { recursive: true }); 
-    
+    fs.mkdirSync(downloadsDir, { recursive: true });
+
     const page = await browser.newPage();
-    await page.goto("https://videodownloader.site", {waitUntil : "domcontentloaded"});
+    await page.goto("https://videodownloader.site", { waitUntil: "domcontentloaded" });
     await page.getByRole('button').filter({ hasText: /^$/ }).nth(2).click();
     const search = page.getByRole('textbox', { name: 'Search video, movie, TV show' });
     await search.click();
@@ -82,90 +82,109 @@ const movieboxDownload = async (task) => {
     await page.getByRole('button', { name: 'Search', exact: true }).click();
     await page.locator('div[class*="group/card"]').filter({ has: page.locator('h3', { hasText: task.title }) }).nth(0).click();
     await page.getByRole('heading', { name: 'Select Quality' }).waitFor({ state: 'visible', timeout: 5000 });
-    
+
+    console.log('DoNE SEARCHING FOR MOVIE')
     // cheeck to know if the task is a standalone movie or series
-    if("episode" in task){
+    if ("episode" in task) {
       // automation to downloaod when it is a series  
       await page.getByRole('button', { name: 'Season' }).click()
-      await page.getByRole('button', {name: task.season}).click()
-      await page.getByRole('button', {name : task.episode,  exact: true}).click()
+      await page.getByRole('button', { name: task.season }).click()
+      const active = await page.getByRole('button', { name: 'Season' }).locator('span').innerText();
       
-      const resolution = await resolutionselector(page);
-      const downloadPromise = page.waitForEvent('download');
-      await page.getByRole('button', {name : resolution}).click();
-      const download = await downloadPromise;
-      const filename = download.suggestedFilename();
-      const filePath = path.join(downloadsDir, filename)
-      if (fs.existsSync(filePath)) {
-        await download.saveAs(path.join(downloadsDir,`${randomTwoDigit}_${filename}`));
-      } else {
-        await download.saveAs(filePath);
-      }
-      
+      // confirms season selected 
+      if (active == task.season) {
+        await page.getByRole('button', { name: task.episode, exact: true }).click()
 
-      if("subtitle" in task){
-        const downloadPromiseSubtitle = page.waitForEvent('download');
-        await page.getByRole('button', {name : task.subtitle}).click()
-        const downloadSubtitle = await downloadPromiseSubtitle;
-        const filenameSubtitle = downloadSubtitle.suggestedFilename();
-        const subtitleName = `episode${task.episode}Subtitle_${filenameSubtitle}`;
-        const subtitlePath = path.join(downloadsDir, subtitleName)
-          if (fs.existsSync(subtitlePath)) {
-            await downloadSubtitle.saveAs(path.join(downloadsDir,`${randomTwoDigit}_${subtitleName}`));
-          } else {
-            await downloadSubtitle.saveAs(subtitlePath);
-          }
-      }
-    }else{
-      // automationn to download when it's a standalone movie
-      const resolution = await resolutionselector(page);
-      const downloadPromise = page.waitForEvent('download');
-      await page.getByRole('button', {name : resolution}).click();
-      const download = await downloadPromise;
-      const filename = download.suggestedFilename();
-      const filePath = path.join(downloadsDir, filename)
+        console.log(`${active} is selcted`)
+        await page.waitForTimeout(1000)
+        const resolution = await resolutionselector(page);
+        const downloadPromise = page.waitForEvent('download');
+        await page.getByRole('button', { name: resolution }).click();
+        console.log('Downlload has started')
+        const download = await downloadPromise;
+        const filename = download.suggestedFilename();
+        const filePath = path.join(downloadsDir, filename)
         if (fs.existsSync(filePath)) {
           await download.saveAs(path.join(downloadsDir, `${randomTwoDigit}_${filename}`));
         } else {
           await download.saveAs(filePath);
         }
-      if("subtitle" in task){
+  
+  
+        if ("subtitle" in task) {
+          // Whatever the user picks (e.g. from a dropdown):
+          const selected = task.subtitle;
+  
+          await page.waitForTimeout(1000);
+          // Extract just the consistent part (everything before the newline)
+          const langName = selected.split('\n')[0];
+          const subtitleBtn = page.getByRole('button').filter({
+            hasText: new RegExp(`^${langName}`, 'i')
+          });
+          const downloadPromiseSubtitle = page.waitForEvent('download');
+          await subtitleBtn.click()
+          const downloadSubtitle = await downloadPromiseSubtitle;
+          const filenameSubtitle = downloadSubtitle.suggestedFilename();
+          const subtitleName = `episode${task.episode}Subtitle_${filenameSubtitle}`;
+          const subtitlePath = path.join(downloadsDir, subtitleName)
+          if (fs.existsSync(subtitlePath)) {
+            await downloadSubtitle.saveAs(path.join(downloadsDir, `${randomTwoDigit}_${subtitleName}`));
+          } else {
+            await downloadSubtitle.saveAs(subtitlePath);
+          }
+        }
+      }
+    
+    } else {
+      // automationn to download when it's a standalone movie
+      const resolution = await resolutionselector(page);
+      const downloadPromise = page.waitForEvent('download');
+      await page.getByRole('button', { name: resolution }).click();
+      const download = await downloadPromise;
+      const filename = download.suggestedFilename();
+      const filePath = path.join(downloadsDir, filename)
+      if (fs.existsSync(filePath)) {
+        await download.saveAs(path.join(downloadsDir, `${randomTwoDigit}_${filename}`));
+      } else {
+        await download.saveAs(filePath);
+      }
+      if ("subtitle" in task) {
         const downloadPromiseSubtitle = page.waitForEvent('download');
-        await page.getByRole('button', {name: task.subtitle}).click();
+        await page.getByRole('button', { name: task.subtitle }).click();
         const downloadSubtitle = await downloadPromiseSubtitle;
         const filenameSubtitle = downloadSubtitle.suggestedFilename();
         const filePathSubtitle = path.join(downloadsDir, filenameSubtitle)
-          if (fs.existsSync(filePathSubtitle)) {
-            await downloadSubtitle.saveAs(path.join(downloadsDir, `${randomTwoDigit}_${filenameSubtitle}`));
-          } else {
-            await downloadSubtitle.saveAs(filePathSubtitle);
-          }
+        if (fs.existsSync(filePathSubtitle)) {
+          await downloadSubtitle.saveAs(path.join(downloadsDir, `${randomTwoDigit}_${filenameSubtitle}`));
+        } else {
+          await downloadSubtitle.saveAs(filePathSubtitle);
+        }
       }
     }
-  }finally{
+  } finally {
     await browser.close()
   }
 }
 
-const resolutionselector = async(page) => {
+const resolutionselector = async (page) => {
   //checks for resolutions available for the episode and selects the higher quality
 
-    const resolutions= page.getByRole('button', { name: /^(360|480|720)p mp4/i });
-    const resolutionsAvailable = await resolutions.allInnerTexts()
-    const firstChoice = resolutionsAvailable.some(f => f.includes('720P'));
-    const secondChoice = resolutionsAvailable.some(f => f.includes('480P'));
+  const resolutions = page.getByRole('button', { name: /^(360|480|720)p mp4/i });
+  const resolutionsAvailable = await resolutions.allInnerTexts()
+  const firstChoice = resolutionsAvailable.some(f => f.includes('720P'));
+  const secondChoice = resolutionsAvailable.some(f => f.includes('480P'));
 
-      // Step 2: only if confirmed, get the index
-        if (firstChoice) {
-          const index = resolutionsAvailable.findIndex(f => f.includes('720P'));
-          return resolutionsAvailable[index];
-        } else if(secondChoice){
-          const index =  resolutionsAvailable.findIndex(f => f.includes('480P'));
-          return resolutionsAvailable[index];
-        }else{
-          const index = resolutionsAvailable.findIndex(f => f.includes('360P'));
-          return resolutionsAvailable[index];
-        }
+  // Step 2: only if confirmed, get the index
+  if (firstChoice) {
+    const index = resolutionsAvailable.findIndex(f => f.includes('720P'));
+    return resolutionsAvailable[index];
+  } else if (secondChoice) {
+    const index = resolutionsAvailable.findIndex(f => f.includes('480P'));
+    return resolutionsAvailable[index];
+  } else {
+    const index = resolutionsAvailable.findIndex(f => f.includes('360P'));
+    return resolutionsAvailable[index];
+  }
 }
 
 
