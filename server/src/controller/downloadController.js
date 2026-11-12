@@ -81,6 +81,28 @@ const downloadMedia = async(req, res) => {
   }
 }
 
+const downloadStatus = async(req, res) => {
+  try{
+    const downloadId = req.params.downloadId;
+    const download = store.get("downloads").get(downloadId);
+      if(!download){
+        return res.status(404).json({
+          message: "DownloadID is invalid use a valid downloadId"
+        })
+      }
+      return res.status(200).json({
+        message: "Download details is here",
+        status : download.status 
+      })
+  }catch(err){
+    return res.status(500).json({
+      message: `Internal Server Error ${err}`
+    })
+  }
+}
+
+
 export {
-  downloadMedia
+  downloadMedia,
+  downloadStatus
 }
