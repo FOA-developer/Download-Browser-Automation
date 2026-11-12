@@ -83,7 +83,7 @@ const movieboxDownload = async (task) => {
     await page.locator('div[class*="group/card"]').filter({ has: page.locator('h3', { hasText: task.title }) }).nth(0).click();
     await page.getByRole('heading', { name: 'Select Quality' }).waitFor({ state: 'visible', timeout: 5000 });
 
-    console.log('DoNE SEARCHING FOR MOVIE')
+    console.log('Done searching for the movie/series, now proceeding to download...');
     // cheeck to know if the task is a standalone movie or series
     if ("episode" in task) {
       // automation to downloaod when it is a series  
@@ -100,7 +100,7 @@ const movieboxDownload = async (task) => {
         const resolution = await resolutionselector(page);
         const downloadPromise = page.waitForEvent('download');
         await page.getByRole('button', { name: resolution }).click();
-        console.log('Downlload has started')
+        console.log('Download has started')
         const download = await downloadPromise;
         const filename = download.suggestedFilename();
         const filePath = path.join(downloadsDir, filename)
