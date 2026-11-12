@@ -92,7 +92,9 @@ const downloadStatus = async(req, res) => {
       }
       return res.status(200).json({
         message: "Download details is here",
-        status : download.status 
+        status : download.status,
+        errorName : download.errorName,
+        errorMessage : download.error
       })
   }catch(err){
     return res.status(500).json({
