@@ -113,24 +113,42 @@ const movieboxDownload = async (task) => {
   
         if ("subtitle" in task) {
           // Whatever the user picks (e.g. from a dropdown):
+
           const selected = task.subtitle;
-  
-          await page.waitForTimeout(1000);
-          // Extract just the consistent part (everything before the newline)
-          const langName = selected.split('\n')[0];
-          const subtitleBtn = page.getByRole('button').filter({
-            hasText: new RegExp(`^${langName}`, 'i')
-          });
-          const downloadPromiseSubtitle = page.waitForEvent('download');
-          await subtitleBtn.click()
-          const downloadSubtitle = await downloadPromiseSubtitle;
-          const filenameSubtitle = downloadSubtitle.suggestedFilename();
-          const subtitleName = `episode${task.episode}Subtitle_${filenameSubtitle}`;
-          const subtitlePath = path.join(downloadsDir, subtitleName)
-          if (fs.existsSync(subtitlePath)) {
-            await downloadSubtitle.saveAs(path.join(downloadsDir, `${randomTwoDigit}_${subtitleName}`));
-          } else {
-            await downloadSubtitle.saveAs(subtitlePath);
+          await page.getByRole('button', { name: 'Season' }).click()
+          const seasonDropdown = page.locator('div.animate-dropdown');
+          await seasonDropdown.getByRole('button', {
+            name: task.season,
+            exact: true
+          }).click();
+
+          const active = await page.getByRole('button', { name: 'Season' }).locator('span').innerText();
+          
+          // confirms season selected 
+          if (active == task.season) {
+            await page.waitForTimeout(1000)
+            await page.getByRole('button', { name: task.episode, exact: true }).click()
+            console.log(`${active} is selcted`)
+      
+              // Extract just the consistent part (everything before the newline)
+              const langName = selected.split('\n')[0];
+              const subtitleBtn = page.getByRole('button').filter({
+                hasText: new RegExp(`^${langName}`, 'i')
+              });
+              await page.waitForTimeout(500)
+              const downloadPromiseSubtitle = page.waitForEvent('download');
+              await subtitleBtn.click()
+              const downloadSubtitle = await downloadPromiseSubtitle;
+              console.log('subtitle download has started')
+              const ext = path.extname(downloadSubtitle.suggestedFilename());
+              const subtitleName = `${task.title}-${task.season}-Episode${task.episode}-${langName}${ext}`;
+              const subtitlePath = path.join(downloadsDir, subtitleName)
+              if (fs.existsSync(subtitlePath)) {
+                await downloadSubtitle.saveAs(path.join(downloadsDir, `${randomTwoDigit}_${subtitleName}`));
+              } else {
+                await downloadSubtitle.saveAs(subtitlePath);
+                console.log("subtitle done downloading")
+              }
           }
         }
       }
