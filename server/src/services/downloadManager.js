@@ -71,6 +71,7 @@ const taskExecution = async(task) => {
   }catch(err){
     task.status = "failed"
     task.error = err.message;
+    task.errorName = err.name
    console.error("Download failed:", err);
   }finally{
     const index = activeDownloads.findIndex(item => item == task)
