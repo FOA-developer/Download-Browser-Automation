@@ -1,6 +1,7 @@
 import {movieboxDownload} from "../sources/movieboxAdapter.js"
 import customError from "../utils/customError.js";
 import { store } from "../data.js";
+import emitter from '../services/downloadEvents.js'
 
 const source = {
   moviebox: movieboxDownload
@@ -24,6 +25,7 @@ const downloadManager =  (queuedMovie) => {
       }
       store.get("downloads").set(queuedDownload.downloadId, queuedDownload)
       requests.push(queuedDownload.downloadId)
+      emitter.emit("downloadUpdated", queuedDownload)
     }else{
       const episodes = queuedMovie.episodes;
       episodes.forEach((episode) => {
@@ -39,6 +41,7 @@ const downloadManager =  (queuedMovie) => {
         }
         store.get("downloads").set(episodeTask.downloadId, episodeTask);
         requests.push(episodeTask.downloadId)
+        emitter.emit("downloadUpdated", episodeTask)
       })
     }
 
@@ -56,6 +59,7 @@ const processQueue = () => {
       if(activeDownloads.length < 3){
         activeDownloads.push(task)
         task.status =  "started"
+        emitter.emit("downloadUpdated", task)
        taskExecution(task)
       }
     }
@@ -67,12 +71,14 @@ const taskExecution = async(task) => {
     if(task.source == "moviebox"){
       await source.moviebox(task)
       task.status = "finished"
+      emitter.emit("downloadUpdated", task)
     }
   }catch(err){
     task.status = "failed"
     task.error = err.message;
     task.errorName = err.name
-   console.error("Download failed:", err);
+    console.error("Download failed:", err);
+    emitter.emit("downloadUpdated", task)
   }finally{
     const index = activeDownloads.findIndex(item => item == task)
       if(task.status == "finished" || task.status == "failed"){
