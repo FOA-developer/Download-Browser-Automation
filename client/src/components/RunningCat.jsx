@@ -11,8 +11,8 @@ export default function RunningCat() {
           100% { transform: translateX(0); }
         }
         @keyframes cat-face {
-          0%, 49.99% { background-image: url('../../public/cat-run-right.png'); }
-          50%, 100%  { background-image: url('../../public/cat-run-left.png'); }
+          0%, 49.99% { background-image: url('/cat-run-right.png'); }
+          50%, 100%  { background-image: url('/cat-run-left.png'); }
         }
       `}</style>
 
