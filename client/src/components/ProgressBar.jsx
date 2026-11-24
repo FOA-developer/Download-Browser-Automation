@@ -3,14 +3,14 @@ import blue from "../assets/blue.png";
 import red from "../assets/red.png";
 import grey from "../assets/grey.png";
 
-const TOTAL = 10;
+const TOTAL = 18;
 
 
 const SCHEDULE = [
-  { after: 0, blocks: 2 , message: 1},
-  { after: 10, blocks: 1 , message: 2},
-  { after: 30, blocks: 2 , message: 3},
-  { after: 50, blocks: 2 , message: 3},
+  { after: 0, blocks: 3 , message: 1},
+  { after: 10, blocks: 4 , message: 2},
+  { after: 30, blocks: 5 , message: 3},
+  { after: 50, blocks: 6, message: 3},
 ];
 
 const Messages = [
