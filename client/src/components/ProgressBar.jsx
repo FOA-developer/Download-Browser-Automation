@@ -50,7 +50,7 @@ const ProgressBar = ({ status }) => {
   let text = Messages[step];
         if (status === "queued") text = Messages[0];
         else if (status === "finished") text = Messages[4];
-        else if (status === "failed") text = "Download failed";
+        else if (status === "failed") text = "Download failed. Please try again later.";
 
   return (
     <div className="flex flex-col">
@@ -74,7 +74,7 @@ const ProgressBar = ({ status }) => {
           );  
         })}
       </div>
-      <p className="text-white mt-2">{text}</p>
+      <p className="text-black text-lg mt-2">{text}</p>
     </div>
 
   );
