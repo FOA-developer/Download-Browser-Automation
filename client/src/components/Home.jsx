@@ -89,7 +89,7 @@ const Home = () => {
       <div className="flex flex-col">
       { showSource && (
         <div>
-          <h2 className={`text-3xl ${resultAvailable ? "mt-48" : "mt-0"}`}>Select a source to get your media from</h2>
+          <h2 className={`text-3xl ${resultAvailable ? "mt-36" : "mt-0"}`}>Select a source to get your media from</h2>
           <div className="grid grid-cols-2 p-4">
             {images.map((img) => {
               return <img src={img.src}
