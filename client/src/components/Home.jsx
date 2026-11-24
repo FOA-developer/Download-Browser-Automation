@@ -6,6 +6,9 @@ import SearchBar from "./SearchBar";
 import moviebox from "../assets/moviebox.png";
 import Card from "./Card.jsx";
 import Loading from "./Loading.jsx";
+import DownloadCard from "./DownloadCard.jsx";
+import cardbox from "../assets/tan.png";
+import HomeCat  from "./HomeCat.jsx";
 
 const images = [
   {
@@ -24,9 +27,11 @@ const Home = () => {
   const [showSource, setShowSource] = useState(true)
   const [loading, setLoading] = useState(false)
   const [serverStatus, setServerStatus] = useState([])
-
+  const [taskAvailable, setTaskAvailable] = useState(false)
+  const [resultId, setResultId] = useState(null)
+ 
   useEffect(() => {
-    const eventSource = new EventSource("http://localhost:5000/api/download/events");
+    const eventSource = new EventSource("http://localhost:5000/api/download/event");
       eventSource.onmessage = (event) => {
         try{
           const data = JSON.parse(event.data);
@@ -51,11 +56,12 @@ const Home = () => {
           console.log("SSE connection closed.");
         }
       }
-      
+
       return () => {
         eventSource.close();
       }
     }, [])
+    console.log("Downloads in React:", serverStatus);
 
   const searchMedia = async() => {
     try{
@@ -67,6 +73,7 @@ const Home = () => {
       timeout: 150000
       })
       setSearchResult(res.data.search)
+      setResultId(res.data.id)
       setLoading(false)
       setResultAvailable(true)
       setShowSource(false)
@@ -104,8 +111,18 @@ const Home = () => {
           </button>
         </div>
       }
-      { resultAvailable && <Card result={searchResult} onSuccess={() => {console.log("ready")}}/>}
+      <div className={`grid gap-6 ${taskAvailable ? "grid-cols-2" : "grid-cols-1"}`}>
+        <div>
+         { resultAvailable && <Card result={searchResult} onSuccess={() => {setTaskAvailable(true)}} id={resultId}/>}
+        </div>
+        <div>
+          {taskAvailable &&  serverStatus.map((download) => {
+              return <DownloadCard task={download}/>
+            })}
+        </div>
+      </div>
       { loading && <Loading isLoading={loading} />}
+      <HomeCat />
     </div>
   )
 }
