@@ -4,7 +4,7 @@ import os from 'node:os';
 import fs from 'node:fs'
 
 const movieboxAdapter = async (title) => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({headless:false});
   try {
     const page = await browser.newPage();
     await page.goto("https://videodownloader.site", { waitUntil: 'domcontentloaded' });
@@ -65,8 +65,13 @@ const movieboxAdapter = async (title) => {
 }
 
 const movieboxDownload = async (task) => {
-  const browser = await chromium.launch();
-  const downloadsDir = path.join(os.homedir(), 'Downloads', task.title);
+  const browser = await chromium.launch({ headless:false });
+  const safeFolderName = task.title.replace(/[<>:"/\\|?*]/g, "");
+  const downloadsDir = path.join(
+    os.homedir(),
+    "Downloads",
+    safeFolderName
+  );
   const randomTwoDigit = Math.floor(Math.random() * 90) + 10;
 
   try {
@@ -103,9 +108,10 @@ const movieboxDownload = async (task) => {
         console.log('Download has started')
         const download = await downloadPromise;
         const filename = download.suggestedFilename();
-        const filePath = path.join(downloadsDir, filename)
+        const safeTitle = filename.replace(/[<>:"/\\|?*]/g, "");
+        const filePath = path.join(downloadsDir, safeTitle)
         if (fs.existsSync(filePath)) {
-          await download.saveAs(path.join(downloadsDir, `${randomTwoDigit}_${filename}`));
+          await download.saveAs(path.join(downloadsDir, `${randomTwoDigit}_${safeTitle}`));
         } else {
           await download.saveAs(filePath);
         }
@@ -141,7 +147,8 @@ const movieboxDownload = async (task) => {
               const downloadSubtitle = await downloadPromiseSubtitle;
               console.log('subtitle download has started')
               const ext = path.extname(downloadSubtitle.suggestedFilename());
-              const subtitleName = `${task.title}-${task.season}-Episode${task.episode}-${langName}${ext}`;
+              const safeSubtitle = task.title.replace(/[<>:"/\\|?*]/g, "");
+              const subtitleName = `${safeSubtitle}-${task.season}-Episode${task.episode}-${langName}${ext}`;
               const subtitlePath = path.join(downloadsDir, subtitleName)
               if (fs.existsSync(subtitlePath)) {
                 await downloadSubtitle.saveAs(path.join(downloadsDir, `${randomTwoDigit}_${subtitleName}`));
@@ -160,9 +167,10 @@ const movieboxDownload = async (task) => {
       await page.getByRole('button', { name: resolution }).click();
       const download = await downloadPromise;
       const filename = download.suggestedFilename();
-      const filePath = path.join(downloadsDir, filename)
+      const safeTitle = filename.replace(/[<>:"/\\|?*]/g, "");
+      const filePath = path.join(downloadsDir, safeTitle)
       if (fs.existsSync(filePath)) {
-        await download.saveAs(path.join(downloadsDir, `${randomTwoDigit}_${filename}`));
+        await download.saveAs(path.join(downloadsDir, `${randomTwoDigit}_${safeTitle}`));
       } else {
         await download.saveAs(filePath);
       }
@@ -171,9 +179,10 @@ const movieboxDownload = async (task) => {
         await page.getByRole('button', { name: task.subtitle }).click();
         const downloadSubtitle = await downloadPromiseSubtitle;
         const filenameSubtitle = downloadSubtitle.suggestedFilename();
-        const filePathSubtitle = path.join(downloadsDir, filenameSubtitle)
+        const safesubtitle = filenameSubtitle.replace(/[<>:"/\\|?*]/g, "");
+        const filePathSubtitle = path.join(downloadsDir, safesubtitle)
         if (fs.existsSync(filePathSubtitle)) {
-          await downloadSubtitle.saveAs(path.join(downloadsDir, `${randomTwoDigit}_${filenameSubtitle}`));
+          await downloadSubtitle.saveAs(path.join(downloadsDir, `${randomTwoDigit}_${safesubtitle}`));
         } else {
           await downloadSubtitle.saveAs(filePathSubtitle);
         }
