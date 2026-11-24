@@ -8,7 +8,7 @@ import empty from "../assets/empty-circle.svg";
 import arrowdown from "../assets/chevron-down.svg";
 import api from "../api/axios";
 
-const Card = ({result, onSuccess}) => {
+const Card = ({result, onSuccess, id}) => {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState("Season 1");
   const [picked, setPicked] = useState([]);
@@ -30,10 +30,12 @@ const Card = ({result, onSuccess}) => {
 
   const requestDownload = async() => {
     try{
-      const res = await api.post(`/download/${result.resultId}`, {
-        title : result.title, 
-        episodes: picked, 
-        subtitle: subtitle
+      const res = await api.post(`/download/${id}`, {
+        season: selected,
+        ...(hasSeason ? {
+          season: selected,
+          episodes: picked
+        } : {})
       })
 
       if(res.data.message == "Download requested accepeted"){
@@ -112,7 +114,7 @@ const Card = ({result, onSuccess}) => {
       </div>
       <div style={{ backgroundImage: `url(${cardinner})`}} className="w-full flex justify-center">
         {hasSeason && <button type="button" onClick={() => requestDownload()} className="border-2 p-2 mt-7 mb-2 text-xl m-auto">Downloading {picked.length} media</button>}
-        <button type="button" onClick={() => requestDownload()} className="border-2 p-2 mt-7 mb-2 text-xl m-auto">Download media</button>
+        {!hasSeason && <button type="button" onClick={() => requestDownload()} className="border-2 p-2 mt-7 mb-2 text-xl m-auto">Download media</button>}
       </div>
     </div>
   
