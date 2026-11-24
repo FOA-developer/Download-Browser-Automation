@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import city from "../assets/field.png";
 import api from "../api/axios.js"
 import Search from '../assets/search.svg'
 import SearchBar from "./SearchBar";
 import moviebox from "../assets/moviebox.png";
 import Card from "./Card.jsx";
-
+import Loading from "./Loading.jsx";
 
 const images = [
   {
@@ -22,9 +22,44 @@ const Home = () => {
   const [searchResult, setSearchResult] = useState(null)
   const [resultAvailable, setResultAvailable] = useState(false)
   const [showSource, setShowSource] = useState(true)
+  const [loading, setLoading] = useState(false)
+  const [serverStatus, setServerStatus] = useState([])
+
+  useEffect(() => {
+    const eventSource = new EventSource("http://localhost:5000/api/download/events");
+      eventSource.onmessage = (event) => {
+        try{
+          const data = JSON.parse(event.data);
+          setServerStatus((serverStatus) => {
+            const exists =  serverStatus.some(item => item.downloadId === data.downloadId)
+            if(exists){
+              return serverStatus.map((item) => item.downloadId === data.downloadId ? data : item)
+            }
+            return [...serverStatus, data];
+          })
+
+        }catch(err){
+          console.log(err)
+        }
+      }
+
+      eventSource.onerror = (event) => {
+         console.error("SSE connection error:", event);
+         if (eventSource.readyState === EventSource.CONNECTING) {
+          console.log("SSE disconnected. Attempting to reconnect...");
+        } else if (eventSource.readyState === EventSource.CLOSED) {
+          console.log("SSE connection closed.");
+        }
+      }
+      
+      return () => {
+        eventSource.close();
+      }
+    }, [])
 
   const searchMedia = async() => {
     try{
+      setLoading(true)
       const res = await api.get("/search", {params: {
         source : source,
         title : title
@@ -32,6 +67,7 @@ const Home = () => {
       timeout: 150000
       })
       setSearchResult(res.data.search)
+      setLoading(false)
       setResultAvailable(true)
       setShowSource(false)
     }catch(err){
@@ -46,7 +82,7 @@ const Home = () => {
       <div className="flex flex-col">
       { showSource && (
         <div>
-          <h2 className="text-3xl mt-50">Select a source to get your media from</h2>
+          <h2 className={`text-3xl ${resultAvailable ? "mt-48" : "mt-0"}`}>Select a source to get your media from</h2>
           <div className="grid grid-cols-2 p-4">
             {images.map((img) => {
               return <img src={img.src}
@@ -69,6 +105,7 @@ const Home = () => {
         </div>
       }
       { resultAvailable && <Card result={searchResult} onSuccess={() => {console.log("ready")}}/>}
+      { loading && <Loading isLoading={loading} />}
     </div>
   )
 }
