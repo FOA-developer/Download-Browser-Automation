@@ -1,5 +1,5 @@
 import { store } from "../data.js";
-import {downloadManager} from "../services/downloadManager.js"
+import {downloadManager, taskRemoval} from "../services/downloadManager.js";
 
 const downloadMedia = async(req, res) => {
   try {
@@ -103,8 +103,30 @@ const downloadStatus = async(req, res) => {
   }
 }
 
+const removeTask = async(req, res) => {
+  try{
+    const downloadId = req.params.downloadId;
+    const isValid = store.get("downloads").has(downloadId)
+    if(!isValid){
+      return res.status(404).json({
+        message : "Use a valid downloadId"
+      })
+    }
+
+    const result =  await taskRemoval(downloadId)
+    return res.status(200).json({
+      message: "Task removed successfully",
+      id : result
+    })
+  }catch(err){
+    return res.status(500).json({
+      message :`Internal Server error${err}`
+    })
+  }
+}
 
 export {
   downloadMedia,
-  downloadStatus
+  downloadStatus,
+  removeTask
 }
