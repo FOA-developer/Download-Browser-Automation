@@ -25,6 +25,7 @@ const searchMedia = async (req, res, next) => {
       id : resultId
     })
   }catch(err){
+     console.log(err)
       return next(err)
     }
 }
