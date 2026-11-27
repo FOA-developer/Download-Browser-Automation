@@ -27,3 +27,96 @@ I gave my frotnend a pixel style design.
 For now the only availlable source is Moviebox as this is v1 for v2 which i am currenntly working on we would include other movie anime sources with ads like NKIRI.COM and ANIMEPAHE......so you would be abel to skip ads and download your movies straight up.
 
 ## Getting Started
+
+Follow the instructions below to set up and run Media Downloader locally.
+
+### Prerequisites
+
+Before getting started, ensure you have the following installed:
+
+- **Node.js** (version 20 or later recommended)
+- **npm** (included with Node.js)
+- **Git**
+- **Chromium** (installed through Playwright)
+
+### Installation
+
+**1. Clone the repository**
+
+```bash
+git clone https://github.com/FOA-developer/Download-Browser-Automation.git
+```
+
+Navigate into the project directory:
+
+```bash
+cd Download-Browser-Automation
+```
+
+**2. Install dependencies**
+
+Install the root dependencies, including `concurrently`:
+
+```bash
+npm install
+```
+
+Install the backend dependencies:
+
+```bash
+cd server
+npm install
+cd ..
+```
+
+Install the frontend dependencies:
+
+```bash
+cd client
+npm install
+cd ..
+```
+
+**3. Install the Playwright browser**
+
+Playwright requires browser binaries to perform automation. Install Chromium by running:
+
+```bash
+cd server
+npx playwright install chromium
+cd ..
+```
+
+### Running the Application
+
+**Development Mode**
+
+Start both the frontend and backend development servers simultaneously:
+
+```bash
+npm run dev
+```
+
+This uses `concurrently` to launch both applications.
+
+By default, the application is expected to run at:
+
+- **Frontend:** `http://localhost:5173`
+- **Backend:** `http://localhost:5000`
+
+Open `http://localhost:5173` in your browser to access Media Downloader.
+
+
+### Stopping the Application
+
+Press `Ctrl + C` in the terminal running the application to stop both servers.
+
+### Important Notes
+
+- An internet connection is required to access the supported media source.
+- Playwright launches Chromium to automate media searches and downloads.
+- Downloaded media is saved locally.
+- Download tasks are stored in memory and are not preserved after restarting the backend.
+- Only download media you are legally authorized to access.
+
+## Demo
