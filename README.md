@@ -120,3 +120,6 @@ Press `Ctrl + C` in the terminal running the application to stop both servers.
 - Only download media you are legally authorized to access.
 
 ## Demo
+
+https://github.com/user-attachments/assets/a9e09350-f502-4d44-b5da-de9ad302a372
+
