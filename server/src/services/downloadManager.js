@@ -9,6 +9,7 @@ const source = {
 
 const activeDownloads = [];
 const downloadTask = store.get("downloads");
+const abortController = new Map();
 
 const downloadManager =  (queuedMovie) => {
   try{
@@ -59,28 +60,42 @@ const processQueue = () => {
       if(activeDownloads.length < 3){
         activeDownloads.push(task)
         task.status =  "started"
+        const controller = new AbortController();
+        abortController.set(task.downloadId, controller);
         emitter.emit("downloadUpdated", task)
-       taskExecution(task)
+       taskExecution(task, controller.signal)
       }
     }
   }
 }
 
-const taskExecution = async(task) => {
+const taskExecution = async(task, signal) => {
   try{
     if(task.source == "moviebox"){
-      await source.moviebox(task)
+      await source.moviebox(task, signal)
       task.status = "finished"
       emitter.emit("downloadUpdated", task)
     }
   }catch(err){
-    task.status = "failed"
-    task.error = err.message;
-    task.errorName = err.name
-    console.error("Download failed:", err);
-    emitter.emit("downloadUpdated", task)
+    if(signal.aborted){
+      task.status = "cancelled"
+    }else{
+      task.status = "failed"
+      task.error = err.message;
+      task.errorName = err.name
+      console.error("Download failed:", err);
+      emitter.emit("downloadUpdated", task)
+    }
   }finally{
     const index = activeDownloads.findIndex(item => item == task)
+      if(task.status == "cancelled"){
+        emitter.emit("downloadUpdated", task)
+        downloadTask.delete(task.downloadId)
+        abortController.delete(task.downloadId);
+        if(index !== -1){
+          activeDownloads.splice(index, 1)
+        }
+      }
       if(task.status == "finished" || task.status == "failed"){
         if(index !== -1){
           activeDownloads.splice(index, 1)
@@ -91,6 +106,21 @@ const taskExecution = async(task) => {
     
 }
 
+const taskRemoval = async(downloadId) => {
+  const task =  downloadTask.get(downloadId);
+  if(task.status == "finished" || task.status == "failed" || task.status == "queued"){
+    downloadTask.delete(downloadId)
+    return task.downloadId
+  }
+  if(task.status == "started"){
+    const controller = abortController.get(downloadId);
+    controller.abort();
+    return downloadId
+  }
+  
+}
+
 export {
-  downloadManager
+  downloadManager,
+  taskRemoval
 }
