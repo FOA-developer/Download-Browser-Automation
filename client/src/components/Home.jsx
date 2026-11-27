@@ -7,7 +7,7 @@ import moviebox from "../assets/moviebox.png";
 import Card from "./Card.jsx";
 import Loading from "./Loading.jsx";
 import DownloadCard from "./DownloadCard.jsx";
-import cardbox from "../assets/tan.png";
+import ErrorCard from "./ErrorCard.jsx";
 import HomeCat  from "./HomeCat.jsx";
 
 const images = [
@@ -27,7 +27,8 @@ const Home = () => {
   const [showSource, setShowSource] = useState(true)
   const [loading, setLoading] = useState(false)
   const [serverStatus, setServerStatus] = useState([])
-  const [resultId, setResultId] = useState(null)
+  const [resultId, setResultId] = useState(null);
+  const [errorMessage, setErrorMessage] = useState(null);
   const hasTasks = serverStatus.length > 0;
  
   useEffect(() => {
@@ -71,6 +72,7 @@ const Home = () => {
   const searchMedia = async() => {
     try{
       setLoading(true)
+      setErrorMessage(null)
       const res = await api.get("/search", {params: {
         source : source,
         title : title
@@ -79,11 +81,14 @@ const Home = () => {
       })
       setSearchResult(res.data.search)
       setResultId(res.data.id)
-      setLoading(false)
       setResultAvailable(true)
       setShowSource(false)
     }catch(err){
+      const errorData = err.response?.data;
+      setErrorMessage(errorData)
       console.log(err)
+    }finally{
+      setLoading(false)
     }
   }
 
@@ -139,6 +144,7 @@ const Home = () => {
         </div>
       </div>
       { loading && <Loading isLoading={loading} />}
+      {errorMessage && <ErrorCard onClick={() => {setErrorMessage(null)}} errorData={errorMessage}/>}
       <HomeCat />
     </div>
   )
