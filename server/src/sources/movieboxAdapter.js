@@ -1,4 +1,5 @@
 import { chromium } from "playwright";
+import CustomError from "../utils/customError.js";
 import path from 'node:path';
 import os from 'node:os';
 import fs from 'node:fs'
@@ -7,7 +8,18 @@ const movieboxAdapter = async (title) => {
   const browser = await chromium.launch({headless:false});
   try {
     const page = await browser.newPage();
-    await page.goto("https://videodownloader.site", { waitUntil: 'domcontentloaded' });
+
+    // Error for bad internet connection 
+    try{
+      await page.goto("https://videodownloader.site", { waitUntil: 'domcontentloaded' });
+    }catch{
+      throw new CustomError(
+        "Unable to connect to the internet",
+        503,
+        "NETWORK_ERROR"
+      );
+    }
+   
     await page.getByRole('button').filter({ hasText: /^$/ }).nth(2).click();
     const search = page.getByRole('textbox', { name: 'Search video, movie, TV show' });
     await search.click();
@@ -21,8 +33,19 @@ const movieboxAdapter = async (title) => {
     await page.getByRole('button', { name: 'Search', exact: true }).click();
     const chars = [...title].filter((c) => /[\p{L}\p{N}]/u.test(c));
     const pattern = new RegExp(chars.join('[^\\p{L}\\p{N}]*'), 'iu');
-    await page.locator('div[class*="group/card"]').filter({ has: page.locator('h3', { hasText: pattern }) }).nth(0).click();
-   await page.getByRole('heading', { name: 'Select Quality' }).waitFor({state: 'visible', timeout: 10000});
+
+    // Error for when movie is not found on the source
+    try{
+      await page.locator('div[class*="group/card"]').filter({ has: page.locator('h3', { hasText: pattern }) }).nth(0).click();
+    }catch(err){
+      throw new CustomError(
+        "Movie not available in the selected source....Always use the exact name as it is in the source",
+        404,
+        "MOVIE_NOT_FOUND"
+      );
+    }
+    
+    await page.getByRole('heading', { name: 'Select Quality' }).waitFor({state: 'visible', timeout: 10000});
 
     //checks if seasons exxists and returns the episodes avaailable for theh seasons
     const season = await page.getByRole('button', { name: 'Season' }).isVisible();
@@ -60,7 +83,17 @@ const movieboxAdapter = async (title) => {
 
     return movie;
 
-  } finally {
+}catch(err){
+    if (err.isOperational) {
+      throw err;
+    }
+  
+    throw new CustomError(
+      "The selected source is not responding correctly. Please try again later.",
+      502,
+      "SOURCE_ERROR"
+    );
+} finally {
     await browser.close()
   }
 
