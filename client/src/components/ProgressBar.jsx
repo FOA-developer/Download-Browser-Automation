@@ -51,6 +51,7 @@ const ProgressBar = ({ status }) => {
         if (status === "queued") text = Messages[0];
         else if (status === "finished") text = Messages[4];
         else if (status === "failed") text = "Download failed. Please try again later.";
+        else if(status === "cancelled") text = "Download cancelled";
 
   return (
     <div className="flex flex-col">
