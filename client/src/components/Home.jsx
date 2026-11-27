@@ -27,8 +27,8 @@ const Home = () => {
   const [showSource, setShowSource] = useState(true)
   const [loading, setLoading] = useState(false)
   const [serverStatus, setServerStatus] = useState([])
-  const [taskAvailable, setTaskAvailable] = useState(false)
   const [resultId, setResultId] = useState(null)
+  const hasTasks = serverStatus.length > 0;
  
   useEffect(() => {
     const eventSource = new EventSource("http://localhost:5000/api/download/event");
@@ -128,12 +128,12 @@ const Home = () => {
           </button>
         </div>
       }
-      <div className={`grid gap-6 ${taskAvailable ? "grid-cols-2" : "grid-cols-1"}`}>
+      <div className={`grid gap-6 ${hasTasks ? "grid-cols-2" : "grid-cols-1"}`}>
         <div>
-         { resultAvailable && <Card result={searchResult} onSuccess={() => {setTaskAvailable(true)}} id={resultId}/>}
+         { resultAvailable && <Card result={searchResult} onSuccess={() => {console.log("result avvailable in card")}} id={resultId}/>}
         </div>
         <div>
-          {taskAvailable &&  serverStatus.map((download) => {
+          {hasTasks &&  serverStatus.map((download) => {
               return <DownloadCard task={download} key={download.downloadId} onClick={() => deleteMedia(download.downloadId)}/>
             })}
         </div>
