@@ -19,8 +19,10 @@ const movieboxAdapter = async (title) => {
     await search.fill(title);
     movie.title = title;
     await page.getByRole('button', { name: 'Search', exact: true }).click();
-    await page.locator('div[class*="group/card"]').filter({ has: page.locator('h3', { hasText: title }) }).nth(0).click();
-    await page.getByRole('heading', { name: 'Select Quality' }).waitFor({ state: 'visible', timeout: 5000 });
+    const chars = [...title].filter((c) => /[\p{L}\p{N}]/u.test(c));
+    const pattern = new RegExp(chars.join('[^\\p{L}\\p{N}]*'), 'iu');
+    await page.locator('div[class*="group/card"]').filter({ has: page.locator('h3', { hasText: pattern }) }).nth(0).click();
+   await page.getByRole('heading', { name: 'Select Quality' }).waitFor({state: 'visible', timeout: 10000});
 
     //checks if seasons exxists and returns the episodes avaailable for theh seasons
     const season = await page.getByRole('button', { name: 'Season' }).isVisible();
@@ -64,8 +66,18 @@ const movieboxAdapter = async (title) => {
 
 }
 
-const movieboxDownload = async (task) => {
-  const browser = await chromium.launch({ headless:false });
+const movieboxDownload = async (task, signal) => {
+
+  let browser;
+  const onAbort =  async() => {
+    if (browser){
+      browser.close().catch(console.error)
+    }
+  }
+
+  signal.addEventListener("abort", onAbort, { once: true });
+  
+
   const safeFolderName = task.title.replace(/[<>:"/\\|?*]/g, "");
   const downloadsDir = path.join(
     os.homedir(),
@@ -75,9 +87,13 @@ const movieboxDownload = async (task) => {
   const randomTwoDigit = Math.floor(Math.random() * 90) + 10;
 
   try {
+    signal.throwIfAborted();
+    browser = await chromium.launch({ headless:false });
+    
+    signal.throwIfAborted();
     // musing nodejs inbuilt file systeemt o create the file 
     fs.mkdirSync(downloadsDir, { recursive: true });
-
+    
     const page = await browser.newPage();
     await page.goto("https://videodownloader.site", { waitUntil: "domcontentloaded" });
     await page.getByRole('button').filter({ hasText: /^$/ }).nth(2).click();
@@ -85,8 +101,11 @@ const movieboxDownload = async (task) => {
     await search.click();
     await search.fill(task.title);
     await page.getByRole('button', { name: 'Search', exact: true }).click();
-    await page.locator('div[class*="group/card"]').filter({ has: page.locator('h3', { hasText: task.title }) }).nth(0).click();
-    await page.getByRole('heading', { name: 'Select Quality' }).waitFor({ state: 'visible', timeout: 5000 });
+    const chars = [...task.title].filter((c) => /[\p{L}\p{N}]/u.test(c));
+    const pattern = new RegExp(chars.join('[^\\p{L}\\p{N}]*'), 'iu');
+    await page.locator('div[class*="group/card"]').filter({ has: page.locator('h3', { hasText: pattern }) }).nth(0).click();
+    await page.getByRole('heading', { name: 'Select Quality' }).waitFor({state: 'visible', timeout: 10000});
+    
 
     console.log('Done searching for the movie/series, now proceeding to download...');
     // cheeck to know if the task is a standalone movie or series
@@ -189,7 +208,10 @@ const movieboxDownload = async (task) => {
       }
     }
   } finally {
-    await browser.close()
+    signal.removeEventListener("abort", onAbort);
+    if (browser){
+      await browser.close().catch(console.error)
+    }
   }
 }
 
