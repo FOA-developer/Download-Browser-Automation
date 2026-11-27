@@ -36,6 +36,11 @@ const Home = () => {
         try{
           const data = JSON.parse(event.data);
           setServerStatus((serverStatus) => {
+            if(data.status == "cancelled"){
+              return serverStatus.filter(
+                task => task.downloadId !== data.downloadId
+              );
+            }
             const exists =  serverStatus.some(item => item.downloadId === data.downloadId)
             if(exists){
               return serverStatus.map((item) => item.downloadId === data.downloadId ? data : item)
@@ -82,6 +87,18 @@ const Home = () => {
     }
   }
 
+  const deleteMedia = async(downloadId) => {
+    try{
+      const res = await api.delete(`/download/delete/${downloadId}`)
+      const id =  res.data.id
+      setServerStatus(previous =>
+        previous.filter(task => task.downloadId !== id)
+      );
+    }catch(err){
+      console.log(`error ${err}`)
+    }
+  }
+
 
 
   return (
@@ -117,7 +134,7 @@ const Home = () => {
         </div>
         <div>
           {taskAvailable &&  serverStatus.map((download) => {
-              return <DownloadCard task={download}/>
+              return <DownloadCard task={download} key={download.downloadId} onClick={() => deleteMedia(download.downloadId)}/>
             })}
         </div>
       </div>
