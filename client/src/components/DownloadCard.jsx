@@ -7,7 +7,7 @@ const DownloadCard = ({task, onClick}) => {
   const hasSeason = Boolean(task.season)
 
   return (
-    <div className="flex flex-col w-full max-w-xl mb-4 p-4 h-45" style={{ backgroundImage: `url(${cardinner})`}}>
+    <div className="flex flex-col w-full max-w-xl mb-4 p-4 h-60" style={{ backgroundImage: `url(${cardinner})`}}>
       <div className="flex justify-between items-center">
         <h3 className="capitalize text-xl">{task.title}</h3>
         <img src={close} className="w-8 h-8" onClick={onClick}/>
