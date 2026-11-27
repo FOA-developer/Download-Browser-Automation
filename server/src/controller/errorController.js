@@ -3,6 +3,7 @@ export default (err, req, res, next) => {
   res.status(statusCode).json({
     success: 0,
     message: err.message,
-    stack: err.stack
+    stack: err.stack,
+    code : err.code || "INTERNAL_SERVER_ERROR"
   });
 }
